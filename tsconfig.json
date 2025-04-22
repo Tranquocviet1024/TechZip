@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".", // Quan trọng: để hiểu đường dẫn từ gốc
+      "paths": {
+        "@/*": ["./*"] // hoặc điều chỉnh cho đúng theo cấu trúc dự án của bạn
+      }
+  },
+  "extends": "expo/tsconfig.base"
+  
+}
