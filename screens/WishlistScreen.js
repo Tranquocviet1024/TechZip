@@ -6,17 +6,15 @@ import {
   SafeAreaView,
   StatusBar,
   FlatList,
-  TouchableOpacity,
-  Image,
   Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Trash2 } from 'lucide-react-native';
 import { colors } from '../constants/colors';
 import { useUserStore } from '../store/userStore';
 import { useFavoriteStore } from '../store/favoriteStore';
 import Header from '../components/Header';
 import Button from '../components/Button';
+import FavoriteItem from '../components/FavoriteItem';
 
 function WishlistScreen() {
   const navigation = useNavigation();
@@ -54,8 +52,7 @@ function WishlistScreen() {
     setIsProcessing((prev) => ({ ...prev, [item.id]: true }));
     try {
       await toggleFavorite({
-        id: item.id,
-        productId: item.productId,
+        id: item.productId, // Sử dụng productId thay vì item.id
         name: item.productName,
         price: item.productPrice,
         images: [item.productImage],
@@ -65,13 +62,13 @@ function WishlistScreen() {
       console.error('Lỗi khi xóa khỏi danh sách yêu thích:', error);
       Alert.alert(
         'Lỗi',
-        error.message === 'Yêu cầu đăng nhập để thêm vào danh sách yêu thích.'
+        error.message === 'Vui lòng đăng nhập để sử dụng tính năng này'
           ? 'Vui lòng đăng nhập để tiếp tục.'
           : error.message === 'Thông tin sản phẩm không hợp lệ.'
           ? 'Thông tin sản phẩm không hợp lệ. Vui lòng thử lại.'
           : 'Không thể xóa sản phẩm khỏi danh sách yêu thích.'
       );
-      if (error.message === 'Yêu cầu đăng nhập để thêm vào danh sách yêu thích.') {
+      if (error.message === 'Vui lòng đăng nhập để sử dụng tính năng này') {
         navigation.navigate('Login');
       }
     } finally {
@@ -79,36 +76,8 @@ function WishlistScreen() {
     }
   };
 
-  const renderItem = ({ item }) => {
-    console.log('Render item:', item.id, item.productName);
-    return (
-      <View style={styles.itemContainer}>
-        <TouchableOpacity
-          style={styles.itemContent}
-          onPress={() => navigation.navigate('ProductDetail', { id: item.productId })}
-        >
-          <Image
-            source={{ uri: item.productImage }}
-            style={styles.itemImage}
-            resizeMode="cover"
-          />
-          <View style={styles.itemInfo}>
-            <Text style={styles.itemName} numberOfLines={2}>
-              {item.productName}
-            </Text>
-            <Text style={styles.itemPrice}>${item.productPrice.toFixed(2)}</Text>
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.removeButton}
-          onPress={() => handleRemoveFromWishlist(item)}
-          disabled={isProcessing[item.id]}
-        >
-          <Trash2 size={20} color={colors.gray[500]} />
-        </TouchableOpacity>
-      </View>
-    );
-  };
+  // Log để kiểm tra dữ liệu favorites
+  console.log('Favorites data:', JSON.stringify(favorites, null, 2));
 
   return (
     <SafeAreaView style={styles.container}>
@@ -127,12 +96,15 @@ function WishlistScreen() {
       ) : (
         <FlatList
           data={favorites}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContainer}
+          keyExtractor={(item) => item.id} // Sử dụng item.id vì Firestore đã được làm sạch
+          renderItem={({ item }) => (
+            <FavoriteItem
+              item={item}
+              onRemove={handleRemoveFromWishlist}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
         />
       )}
     </SafeAreaView>
@@ -159,51 +131,10 @@ const styles = StyleSheet.create({
   shopNowButton: {
     marginTop: 16,
   },
-  listContainer: {
+  listContent: {
     paddingHorizontal: 16,
     paddingVertical: 16,
     paddingBottom: 32,
-  },
-  itemContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    marginBottom: 12,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  itemContent: {
-    flex: 1,
-    flexDirection: 'row',
-    padding: 12,
-  },
-  itemImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-  },
-  itemInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: 'center',
-  },
-  itemName: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: colors.text,
-    marginBottom: 4,
-  },
-  itemPrice: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.primary,
-  },
-  removeButton: {
-    padding: 12,
   },
 });
 

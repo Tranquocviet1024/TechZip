@@ -14,26 +14,28 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Bell } from 'lucide-react-native';
 import { colors } from '../constants/colors';
-import { db } from '../config/firebaseConfig'; // Import Firestore
-import { collection, getDocs, query, where } from 'firebase/firestore'; // Firestore methods
+import { db } from '../config/firebaseConfig';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import ProductCard from '../components/ProductCard';
 import CategoryCard from '../components/CategoryCard';
 import SearchBar from '../components/SearchBar';
+import { useFavoriteStore } from '../store/favoriteStore';
 
 const { width } = Dimensions.get('window');
 
-export default function HomeScreen() {
+function HomeScreen() {
   const navigation = useNavigation();
   const [searchQuery, setSearchQuery] = useState('');
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const flatListRef = useRef(null);
-
-  // State cho dữ liệu từ Firestore
   const [categories, setCategories] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [newProducts, setNewProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const favorites = useFavoriteStore(state => state.favorites);
+  const loadFavorites = useFavoriteStore(state => state.loadFavorites);
 
   const banners = [
     {
@@ -53,7 +55,17 @@ export default function HomeScreen() {
     },
   ];
 
-  // Tự động chuyển banner mỗi 3 giây
+  // Gọi loadFavorites khi khởi tạo
+  useEffect(() => {
+    loadFavorites();
+    console.log('HomeScreen called loadFavorites');
+  }, [loadFavorites]);
+
+  useEffect(() => {
+    console.log('HomeScreen favorites updated:', favorites);
+  }, [favorites]);
+
+  // Tự động chuyển banner
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentBannerIndex((prevIndex) => {
@@ -87,6 +99,7 @@ export default function HomeScreen() {
           id: doc.id,
           ...doc.data(),
         }));
+        console.log('Featured products:', featuredData);
         setFeaturedProducts(featuredData);
 
         // Lấy sản phẩm mới
@@ -96,6 +109,7 @@ export default function HomeScreen() {
           id: doc.id,
           ...doc.data(),
         }));
+        console.log('New products:', newData);
         setNewProducts(newData);
 
         // Lấy sản phẩm phổ biến
@@ -105,6 +119,7 @@ export default function HomeScreen() {
           id: doc.id,
           ...doc.data(),
         }));
+        console.log('Popular products:', popularData);
         setPopularProducts(popularData);
       } catch (error) {
         console.error('Error fetching data from Firestore:', error);
@@ -293,6 +308,7 @@ export default function HomeScreen() {
   );
 }
 
+// Giữ styles như cũ (đã cung cấp)
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -471,3 +487,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+export default HomeScreen;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,78 +15,20 @@ import { colors } from '../constants/colors';
 import { useCartStore } from '../store/cartStore';
 import { useUserStore } from '../store/userStore';
 import { db } from '../config/firebaseConfig';
-import { doc, setDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import CartItem from '../components/CartItem';
 import Button from '../components/Button';
 import Header from '../components/Header';
-import debounce from 'lodash/debounce'; // Thêm lodash để debounce
 
 export default function CartScreen() {
   const navigation = useNavigation();
-  const { items, getTotal, clearCart, setItems } = useCartStore();
-  const { user, isAuthenticated } = useUserStore();
-  const [loading, setLoading] = useState(true);
-
-  // Đồng bộ giỏ hàng với Firestore khi người dùng đăng nhập
-  useEffect(() => {
-    const fetchCart = async () => {
-      if (isAuthenticated && user?.id) {
-        try {
-          const cartDoc = await getDoc(doc(db, 'carts', user.id));
-          if (cartDoc.exists()) {
-            const cartData = cartDoc.data().items || [];
-            // Lọc trùng lặp dựa trên product.id
-            const uniqueItems = Array.from(
-              new Map(cartData.map((item) => [item.product.id, item])).values()
-            ).filter(
-              (item) =>
-                item.product &&
-                item.product.id &&
-                item.product.name &&
-                item.product.price &&
-                item.quantity > 0
-            );
-            console.log('Giỏ hàng từ Firestore:', uniqueItems);
-            setItems(uniqueItems);
-          }
-        } catch (error) {
-          console.error('Lỗi khi lấy giỏ hàng từ Firestore:', error);
-          Alert.alert('Lỗi', 'Không thể tải giỏ hàng. Vui lòng thử lại.');
-        }
-      }
-      setLoading(false);
-    };
-
-    fetchCart();
-  }, [isAuthenticated, user, setItems]);
-
-  // Cập nhật Firestore khi giỏ hàng thay đổi (debounced để tránh gọi quá nhiều)
-  const updateCartInFirestore = debounce(async () => {
-    if (isAuthenticated && user?.id) {
-      try {
-        // Lọc trùng lặp trước khi lưu
-        const uniqueItems = Array.from(
-          new Map(items.map((item) => [item.product.id, item])).values()
-        );
-        console.log('Cập nhật giỏ hàng lên Firestore:', uniqueItems);
-        await setDoc(
-          doc(db, 'carts', user.id),
-          { userId: user.id, items: uniqueItems },
-          { merge: true }
-        );
-      } catch (error) {
-        console.error('Lỗi khi cập nhật giỏ hàng lên Firestore:', error);
-        Alert.alert('Lỗi', 'Không thể cập nhật giỏ hàng. Vui lòng thử lại.');
-      }
-    }
-  }, 500);
+  const { items, getTotal, clearCart, loadCart, isLoading } = useCartStore();
+  const { isAuthenticated } = useUserStore();
 
   useEffect(() => {
-    updateCartInFirestore();
-    return () => updateCartInFirestore.cancel(); // Hủy debounce khi component unmount
-  }, [items, isAuthenticated, user]);
+    loadCart();
+  }, [loadCart]);
 
-  // Kiểm tra số lượng tồn kho trước khi thanh toán
   const checkStockBeforeCheckout = async () => {
     try {
       const productIds = items.map((item) => item.product.id);
@@ -164,7 +106,7 @@ export default function CartScreen() {
     );
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />

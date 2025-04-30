@@ -71,13 +71,13 @@ export default function ProductDetailScreen() {
     }
   }, [id]);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (quantity > product.stock) {
       Alert.alert('Lỗi', `Sản phẩm chỉ còn ${product.stock} đơn vị trong kho. Vui lòng điều chỉnh số lượng.`);
       return;
     }
-
-    addItem(product, quantity, selectedColor, selectedSize);
+  
+    await addItem(product, quantity, selectedColor, selectedSize);
     navigation.navigate('MainTabs', { screen: 'Cart' });
   };
 

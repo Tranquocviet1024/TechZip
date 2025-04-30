@@ -1,33 +1,59 @@
 import { create } from 'zustand';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '../config/firebaseConfig';
+import { auth, db, storage } from '../config/firebaseConfig';
+import { onAuthStateChanged } from 'firebase/auth';
 import { Alert } from 'react-native';
 
 export const useUserStore = create((set) => ({
   user: null,
   isAuthenticated: false,
 
-  login: async (user) => {
-  try {
-    console.log('Đăng nhập người dùng:', user); // Log gỡ lỗi
-    set({ user, isAuthenticated: true });
-    await setDoc(doc(db, 'users', user.id), user, { merge: true });
-  } catch (error) {
-    console.error('Lỗi khi đồng bộ người dùng lên Firestore:', error);
-    Alert.alert('Lỗi', 'Không thể đồng bộ thông tin người dùng. Vui lòng thử lại.');
-  }
-},
+  login: async (firebaseUser) => {
+    try {
+      if (!firebaseUser || !firebaseUser.uid) {
+        throw new Error('Thông tin người dùng không hợp lệ');
+      }
+      console.log('Đăng nhập người dùng:', { uid: firebaseUser.uid, email: firebaseUser.email });
 
-  logout: () => {
-    set({ user: null, isAuthenticated: false });
+      const userDocRef = doc(db, 'users', firebaseUser.uid);
+      const userDoc = await getDoc(userDocRef);
+      let userData = {
+        id: firebaseUser.uid,
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        displayName: firebaseUser.displayName || '',
+        avatar: firebaseUser.photoURL || '',
+      };
+
+      if (userDoc.exists()) {
+        userData = { ...userData, ...userDoc.data() };
+      }
+
+      await setDoc(userDocRef, userData, { merge: true });
+
+      set({ user: userData, isAuthenticated: true });
+    } catch (error) {
+      console.error('Lỗi khi đồng bộ người dùng lên Firestore:', error);
+      Alert.alert('Lỗi', 'Không thể đồng bộ thông tin người dùng. Vui lòng thử lại.');
+    }
+  },
+
+  logout: async () => {
+    try {
+      await auth.signOut();
+      set({ user: null, isAuthenticated: false });
+    } catch (error) {
+      console.error('Lỗi khi đăng xuất:', error);
+      Alert.alert('Lỗi', 'Không thể đăng xuất. Vui lòng thử lại.');
+    }
   },
 
   fetchUser: async (userId) => {
     try {
       const userDoc = await getDoc(doc(db, 'users', userId));
       if (userDoc.exists()) {
-        const userData = userDoc.data();
+        const userData = { id: userId, uid: userId, ...userDoc.data() };
         set({ user: userData, isAuthenticated: true });
         return userData;
       } else {
@@ -45,13 +71,12 @@ export const useUserStore = create((set) => ({
   updateProfile: async (userData) => {
     try {
       set((state) => {
-        if (!state.user) {
+        if (!state.user || !state.user.uid) {
           console.warn('Cannot update profile: User is not authenticated');
           return state;
         }
         const updatedUser = { ...state.user, ...userData };
-        // Đồng bộ với Firestore
-        setDoc(doc(db, 'users', state.user.id), updatedUser, { merge: true })
+        setDoc(doc(db, 'users', state.user.uid), updatedUser, { merge: true })
           .catch((error) => {
             console.error('Error syncing updated profile to Firestore:', error);
             Alert.alert('Lỗi', 'Không thể cập nhật thông tin. Vui lòng thử lại.');
@@ -67,13 +92,12 @@ export const useUserStore = create((set) => ({
   updateAddress: async (address) => {
     try {
       set((state) => {
-        if (!state.user) {
+        if (!state.user || !state.user.uid) {
           console.warn('Cannot update address: User is not authenticated');
           return state;
         }
         const updatedUser = { ...state.user, address };
-        // Đồng bộ với Firestore
-        setDoc(doc(db, 'users', state.user.id), updatedUser, { merge: true })
+        setDoc(doc(db, 'users', state.user.uid), updatedUser, { merge: true })
           .catch((error) => {
             console.error('Error syncing updated address to Firestore:', error);
             Alert.alert('Lỗi', 'Không thể cập nhật địa chỉ. Vui lòng thử lại.');
@@ -89,7 +113,7 @@ export const useUserStore = create((set) => ({
   updateAvatar: async (imageUri) => {
     try {
       set((state) => {
-        if (!state.user) {
+        if (!state.user || !state.user.uid) {
           console.warn('Cannot update avatar: User is not authenticated');
           throw new Error('User not authenticated');
         }
@@ -97,20 +121,17 @@ export const useUserStore = create((set) => ({
       });
 
       const state = useUserStore.getState();
-      const userId = state.user.id;
+      const userId = state.user.uid;
 
-      // Tải ảnh lên Firebase Storage
       const response = await fetch(imageUri);
       const blob = await response.blob();
       const storageRef = ref(storage, `avatars/${userId}`);
       await uploadBytes(storageRef, blob);
       const downloadURL = await getDownloadURL(storageRef);
 
-      // Cập nhật avatar trong Firestore
       const updatedUser = { ...state.user, avatar: downloadURL };
       await setDoc(doc(db, 'users', userId), { avatar: downloadURL }, { merge: true });
 
-      // Cập nhật trạng thái trong store
       set({ user: updatedUser });
     } catch (error) {
       console.error('Error updating avatar:', error);
@@ -118,3 +139,13 @@ export const useUserStore = create((set) => ({
     }
   },
 }));
+
+// Debug trạng thái xác thực
+onAuthStateChanged(auth, (firebaseUser) => {
+  console.log('Auth state changed:', firebaseUser ? { uid: firebaseUser.uid, email: firebaseUser.email } : 'No user');
+  if (firebaseUser) {
+    useUserStore.getState().login(firebaseUser);
+  } else {
+    useUserStore.getState().logout();
+  }
+});

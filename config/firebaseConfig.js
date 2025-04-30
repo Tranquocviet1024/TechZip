@@ -1,40 +1,49 @@
-import { initializeApp, getApps } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAnalytics, isSupported } from 'firebase/analytics';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { initializeAuth, getReactNativePersistence, getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage'; // Thêm Storage
+import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAhOxHMhUsJua0fjmA22DiA7qzFPG-oss0',
   authDomain: 'fluxstore-6a7b3.firebaseapp.com',
   projectId: 'fluxstore-6a7b3',
-  storageBucket: 'fluxstore-6a7b3.firebasestorage.app',
+  storageBucket: 'fluxstore-6a7b3.appspot.com',
   messagingSenderId: '301635623049',
   appId: '1:301635623049:web:a88045d6cba29c6e000e58',
   measurementId: 'G-QL0VTY4HPG',
 };
 
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+// Initialize Firebase
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-let analytics;
-isSupported()
-  .then((supported) => {
-    if (supported) {
-      analytics = getAnalytics(app);
-    } else {
-      console.log('Firebase Analytics không được hỗ trợ trong môi trường này.');
-    }
-  })
-  .catch((error) => {
-    console.error('Lỗi khi kiểm tra hỗ trợ Analytics:', error);
+// Initialize Auth with persistence
+let auth;
+try {
+  auth = getAuth(app);
+} catch (error) {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage)
   });
+}
 
-    const auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage),
-});
-
+// Initialize other services
 const db = getFirestore(app);
-const storage = getStorage(app); // Khởi tạo Storage
+const storage = getStorage(app);
 
-export { app, analytics, auth, db, storage };
+// Initialize Analytics
+let analytics = null;
+const initializeAnalytics = async () => {
+  try {
+    if (await isSupported()) {
+      analytics = getAnalytics(app);
+    }
+  } catch (error) {
+    console.error('Analytics initialization error:', error);
+  }
+};
+
+initializeAnalytics();
+
+export { app, auth, db, storage, analytics };
