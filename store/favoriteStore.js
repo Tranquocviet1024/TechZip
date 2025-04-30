@@ -7,15 +7,13 @@ import {
   deleteDoc, 
   query, 
   where, 
-  onSnapshot, 
+  getDocs, 
   getDoc 
 } from 'firebase/firestore';
-import { useUserStore } from './userStore';
 
 export const useFavoriteStore = create((set, get) => ({
   favorites: [],
   isLoading: false,
-  unsubscribe: null,
 
   toggleFavorite: async (product) => {
     try {
@@ -28,12 +26,13 @@ export const useFavoriteStore = create((set, get) => ({
       if (!product?.id || !product?.name || !product?.price || !product?.images?.length) {
         throw new Error('Thông tin sản phẩm không hợp lệ');
       }
-  
+
       const favoriteId = `${userId}_${product.id}`;
       const favoriteRef = doc(db, 'wishlists', favoriteId);
       const favoriteDoc = await getDoc(favoriteRef);
       console.log('toggleFavorite - Doc exists:', favoriteDoc.exists());
-  
+      console.log('toggleFavorite - Doc data:', favoriteDoc.data());
+
       if (favoriteDoc.exists()) {
         const docData = favoriteDoc.data();
         if (docData.userId !== userId) {
@@ -85,72 +84,51 @@ export const useFavoriteStore = create((set, get) => ({
         set({ favorites: [], isLoading: false });
         return;
       }
-  
+
       set({ isLoading: true });
-  
+
+      // Kiểm tra trạng thái xác thực
+      if (!auth.currentUser) {
+        console.log('loadFavorites - User logged out before fetching');
+        set({ favorites: [], isLoading: false });
+        return;
+      }
+
       const q = query(
         collection(db, 'wishlists'),
         where('userId', '==', userId)
       );
-  
-      const unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          const seenIds = new Set();
-          const favorites = snapshot.docs
-            .map(doc => ({
-              id: doc.id,
-              ...doc.data()
-            }))
-            .filter(item => {
-              if (seenIds.has(item.id)) {
-                console.warn(`Duplicate favorite ID found: ${item.id}`);
-                return false;
-              }
-              seenIds.add(item.id);
-              return true;
-            });
-  
-          console.log('loadFavorites - Favorites:', favorites);
-          set({
-            favorites,
-            isLoading: false
-          });
-        },
-        (error) => {
-          console.error('Lỗi đồng bộ yêu thích:', error);
-          set({ isLoading: false });
-          Alert.alert('Lỗi', 'Không thể đồng bộ danh sách yêu thích.');
-        }
-      );
-  
-      set({ unsubscribe });
-      return unsubscribe;
+
+      const snapshot = await getDocs(q);
+      const seenIds = new Set();
+      const favorites = snapshot.docs
+        .map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }))
+        .filter(item => {
+          if (seenIds.has(item.id)) {
+            console.warn(`Duplicate favorite ID found: ${item.id}`);
+            return false;
+          }
+          seenIds.add(item.id);
+          return true;
+        });
+
+      console.log('loadFavorites - Favorites:', favorites);
+      set({
+        favorites,
+        isLoading: false
+      });
     } catch (error) {
       console.error('Lỗi tải danh sách yêu thích:', error);
       set({ isLoading: false });
+      console.log('Không thể tải danh sách yêu thích:', error.message);
     }
   },
 
   clearFavorites: () => {
-    const { unsubscribe } = get();
-    if (unsubscribe) {
-      unsubscribe();
-    }
-    set({ favorites: [], unsubscribe: null });
+    set({ favorites: [], isLoading: false });
+    console.log('clearFavorites - Favorites cleared');
   }
 }));
-
-// Listen for auth state changes
-useUserStore.subscribe((state) => {
-  console.log('Auth state changed:', {
-    isAuthenticated: state.isAuthenticated,
-    userId: auth.currentUser?.uid
-  });
-  const favoriteStore = useFavoriteStore.getState();
-  if (state.isAuthenticated && auth.currentUser) {
-    favoriteStore.loadFavorites();
-  } else {
-    favoriteStore.clearFavorites();
-  }
-});

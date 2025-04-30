@@ -18,8 +18,7 @@ import { useUserStore } from '../store/userStore';
 import FormInput from '../components/FormInput';
 import Button from '../components/Button';
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore'; // Đảm bảo import đúng
-import { auth, db } from '../config/firebaseConfig';
+import { auth } from '../config/firebaseConfig';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -52,55 +51,6 @@ export default function LoginScreen() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const checkLoginAttempts = async (email) => {
-    try {
-      if (auth.currentUser) {
-        const token = await auth.currentUser.getIdToken(true);
-        console.log('New token for login attempts:', token.slice(0, 20) + '...');
-      } else {
-        console.log('No authenticated user for login attempts');
-      }
-  
-      const loginAttemptsDoc = doc(db, 'loginAttempts', email);
-      const docSnap = await getDoc(loginAttemptsDoc);
-      const maxAttempts = 5;
-      const lockoutDuration = 15 * 60 * 1000;
-  
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        const { attempts, lastAttempt, lockoutUntil } = data;
-  
-        const now = Date.now();
-        if (lockoutUntil && now < lockoutUntil) {
-          const remainingMinutes = Math.ceil((lockoutUntil - now) / 1000 / 60);
-          return {
-            isLocked: true,
-            message: `Tài khoản đã bị khóa tạm thời do đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ${remainingMinutes} phút.`,
-          };
-        }
-  
-        return { isLocked: false, attempts: attempts || 0, lastAttempt };
-      }
-      return { isLocked: false, attempts: 0 };
-    } catch (error) {
-      console.error('Error checking login attempts:', error);
-      return { isLocked: false, attempts: 0 };
-    }
-  };
-
-  const updateLoginAttempts = async (email, attempts, lockoutUntil = null) => {
-    try {
-      const loginAttemptsDoc = doc(db, 'loginAttempts', email);
-      await setDoc(loginAttemptsDoc, {
-        attempts,
-        lastAttempt: Date.now(),
-        lockoutUntil,
-      }, { merge: true });
-    } catch (error) {
-      console.error('Error updating login attempts:', error);
-    }
-  };
-
   const handleLogin = async () => {
     if (!validateForm()) {
       return;
@@ -109,20 +59,11 @@ export default function LoginScreen() {
     setIsLoading(true);
 
     try {
-      const loginCheck = await checkLoginAttempts(formData.email);
-      if (loginCheck.isLocked) {
-        Alert.alert('Tài khoản bị khóa', loginCheck.message);
-        setIsLoading(false);
-        return;
-      }
-
       const userCredential = await signInWithEmailAndPassword(auth, formData.email, formData.password);
       const firebaseUser = userCredential.user;
       console.log('Đăng nhập thành công:', { uid: firebaseUser.uid, email: firebaseUser.email });
 
       await login(firebaseUser);
-      await updateLoginAttempts(formData.email, 0);
-
       navigation.navigate('MainTabs', { screen: 'Profile' });
     } catch (error) {
       let errorMessage = 'Đã xảy ra lỗi. Vui lòng thử lại sau.';
@@ -136,17 +77,6 @@ export default function LoginScreen() {
         errorMessage = 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau vài phút.';
       }
 
-      const loginCheck = await checkLoginAttempts(formData.email);
-      const newAttempts = loginCheck.attempts + 1;
-      const maxAttempts = 5;
-      let lockoutUntil = null;
-
-      if (newAttempts >= maxAttempts) {
-        lockoutUntil = Date.now() + 15 * 60 * 1000;
-        errorMessage = 'Tài khoản đã bị khóa tạm thời do đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.';
-      }
-
-      await updateLoginAttempts(formData.email, newAttempts, lockoutUntil);
       Alert.alert('Lỗi đăng nhập', errorMessage);
     } finally {
       setIsLoading(false);

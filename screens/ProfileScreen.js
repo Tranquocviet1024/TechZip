@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -24,12 +24,14 @@ import {
 } from 'lucide-react-native';
 import { colors } from '../constants/colors';
 import { useUserStore } from '../store/userStore';
+import { useFavoriteStore } from '../store/favoriteStore';
 import Button from '../components/Button';
 import Header from '../components/Header';
 
 function ProfileScreen() {
   const navigation = useNavigation();
   const { user, isAuthenticated, logout } = useUserStore();
+  const { clearFavorites } = useFavoriteStore();
 
   const handleLogout = () => {
     Alert.alert(
@@ -42,9 +44,17 @@ function ProfileScreen() {
         },
         {
           text: 'Đăng xuất',
-          onPress: () => {
-            logout();
-            navigation.navigate('Login');
+          onPress: async () => {
+            try {
+              console.log('Starting logout process');
+              clearFavorites();
+              await logout();
+              console.log('Logout completed, navigating to Login');
+              navigation.navigate('Login');
+            } catch (error) {
+              console.error('Lỗi khi đăng xuất:', error);
+              Alert.alert('Lỗi', 'Không thể đăng xuất. Vui lòng thử lại.');
+            }
           },
           style: 'destructive',
         },

@@ -52,7 +52,7 @@ export const useCartStore = create((set, get) => ({
               id: product.id,
               name: product.name,
               price: product.price,
-              image: product.image || '' 
+              image: product.image || '' // Lưu string thay vì array
             },
             quantity,
             color: color || null,
@@ -69,7 +69,7 @@ export const useCartStore = create((set, get) => ({
             id: item.product.id,
             name: item.product.name,
             price: Number(item.product.price),
-            image: item.product.image || '' 
+            image: item.product.image || '' // Lưu string
           },
           quantity: item.quantity,
           color: item.color || null,

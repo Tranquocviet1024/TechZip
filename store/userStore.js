@@ -2,8 +2,7 @@ import { create } from 'zustand';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from '../config/firebaseConfig';
-import { onAuthStateChanged } from 'firebase/auth';
-import { Alert } from 'react-native';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 
 export const useUserStore = create((set) => ({
   user: null,
@@ -23,7 +22,7 @@ export const useUserStore = create((set) => ({
         uid: firebaseUser.uid,
         email: firebaseUser.email,
         displayName: firebaseUser.displayName || '',
-        avatar: firebaseUser.photoURL || '',
+        avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150', // URL mặc định
       };
 
       if (userDoc.exists()) {
@@ -31,21 +30,23 @@ export const useUserStore = create((set) => ({
       }
 
       await setDoc(userDocRef, userData, { merge: true });
-
       set({ user: userData, isAuthenticated: true });
+      console.log('Đăng nhập thành công:', { uid: firebaseUser.uid, email: firebaseUser.email });
     } catch (error) {
       console.error('Lỗi khi đồng bộ người dùng lên Firestore:', error);
-      Alert.alert('Lỗi', 'Không thể đồng bộ thông tin người dùng. Vui lòng thử lại.');
+      console.log('Không thể đồng bộ thông tin người dùng:', error.message);
     }
   },
 
   logout: async () => {
     try {
-      await auth.signOut();
+      console.log('Logging out user');
+      await signOut(auth);
       set({ user: null, isAuthenticated: false });
+      console.log('User logged out');
     } catch (error) {
-      console.error('Lỗi khi đăng xuất:', error);
-      Alert.alert('Lỗi', 'Không thể đăng xuất. Vui lòng thử lại.');
+      console.error('Lỗi đăng xuất:', error);
+      throw error;
     }
   },
 
@@ -63,7 +64,7 @@ export const useUserStore = create((set) => ({
     } catch (error) {
       console.error('Error fetching user from Firestore:', error);
       set({ user: null, isAuthenticated: false });
-      Alert.alert('Lỗi', 'Không thể tải thông tin người dùng. Vui lòng đăng nhập lại.');
+      console.log('Không thể tải thông tin người dùng:', error.message);
       return null;
     }
   },
@@ -79,13 +80,13 @@ export const useUserStore = create((set) => ({
         setDoc(doc(db, 'users', state.user.uid), updatedUser, { merge: true })
           .catch((error) => {
             console.error('Error syncing updated profile to Firestore:', error);
-            Alert.alert('Lỗi', 'Không thể cập nhật thông tin. Vui lòng thử lại.');
+            console.log('Không thể cập nhật thông tin:', error.message);
           });
         return { user: updatedUser };
       });
     } catch (error) {
       console.error('Error updating profile:', error);
-      Alert.alert('Lỗi', 'Không thể cập nhật thông tin. Vui lòng thử lại.');
+      console.log('Không thể cập nhật thông tin:', error.message);
     }
   },
 
@@ -100,13 +101,13 @@ export const useUserStore = create((set) => ({
         setDoc(doc(db, 'users', state.user.uid), updatedUser, { merge: true })
           .catch((error) => {
             console.error('Error syncing updated address to Firestore:', error);
-            Alert.alert('Lỗi', 'Không thể cập nhật địa chỉ. Vui lòng thử lại.');
+            console.log('Không thể cập nhật địa chỉ:', error.message);
           });
         return { user: updatedUser };
       });
     } catch (error) {
       console.error('Error updating address:', error);
-      Alert.alert('Lỗi', 'Không thể cập nhật địa chỉ. Vui lòng thử lại.');
+      console.log('Không thể cập nhật địa chỉ:', error.message);
     }
   },
 
@@ -135,14 +136,21 @@ export const useUserStore = create((set) => ({
       set({ user: updatedUser });
     } catch (error) {
       console.error('Error updating avatar:', error);
-      Alert.alert('Lỗi', 'Không thể cập nhật ảnh đại diện. Vui lòng thử lại.');
+      console.log('Không thể cập nhật ảnh đại diện:', error.message);
     }
   },
 }));
 
-// Debug trạng thái xác thực
+// Ngăn lặp lại onAuthStateChanged
+let lastAuthState = null;
 onAuthStateChanged(auth, (firebaseUser) => {
-  console.log('Auth state changed:', firebaseUser ? { uid: firebaseUser.uid, email: firebaseUser.email } : 'No user');
+  const currentAuthState = firebaseUser ? { uid: firebaseUser.uid, email: firebaseUser.email } : null;
+  if (JSON.stringify(currentAuthState) === JSON.stringify(lastAuthState)) {
+    console.log('Auth state unchanged, skipping');
+    return;
+  }
+  lastAuthState = currentAuthState;
+  console.log('Auth state changed:', currentAuthState || 'No user');
   if (firebaseUser) {
     useUserStore.getState().login(firebaseUser);
   } else {
