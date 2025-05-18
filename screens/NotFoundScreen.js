@@ -11,7 +11,7 @@ export default function NotFoundScreen() {
       <Text style={styles.title}>Màn hình này không tồn tại.</Text>
 
       <TouchableOpacity
-        onPress={() => navigation.navigate('Tabs')}
+        onPress={() => navigation.navigate('MainTabs')}
         style={styles.link}
       >
         <Text style={styles.linkText}>Về trang chủ!</Text>

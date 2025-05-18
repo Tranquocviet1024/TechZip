@@ -121,7 +121,7 @@ function ProfileScreen() {
           <MenuItem 
             icon={<ShoppingBag size={20} color={colors.primary} />} 
             title="Đơn hàng của tôi" 
-            onPress={() => {}}
+            onPress={() => navigation.navigate('Cart')}
           />
           
           <MenuItem
@@ -133,13 +133,13 @@ function ProfileScreen() {
           <MenuItem 
             icon={<MapPin size={20} color={colors.primary} />} 
             title="Địa chỉ giao hàng" 
-            onPress={() => {}}
+            onPress={() => navigation.navigate('NotFound')}
           />
           
           <MenuItem 
             icon={<CreditCard size={20} color={colors.primary} />} 
             title="Phương thức thanh toán" 
-            onPress={() => {}}
+            onPress={() => navigation.navigate('NotFound')}
           />
         </View>
         
@@ -149,13 +149,13 @@ function ProfileScreen() {
           <MenuItem 
             icon={<Settings size={20} color={colors.primary} />} 
             title="Cài đặt ứng dụng" 
-            onPress={() => {}}
+            onPress={() => navigation.navigate('NotFound')}
           />
           
           <MenuItem 
             icon={<HelpCircle size={20} color={colors.primary} />} 
             title="Hỗ trợ & Trợ giúp" 
-            onPress={() => {}}
+            onPress={() => navigation.navigate('NotFound')}
           />
         </View>
         
