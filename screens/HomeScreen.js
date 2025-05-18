@@ -308,7 +308,7 @@ function HomeScreen() {
   );
 }
 
-// Giữ styles như cũ (đã cung cấp)
+// Giữ styles như cũ 
 const styles = StyleSheet.create({
   container: {
     flex: 1,

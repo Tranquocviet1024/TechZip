@@ -9,34 +9,53 @@ export const useUserStore = create((set) => ({
   isAuthenticated: false,
 
   login: async (firebaseUser) => {
-    try {
-      if (!firebaseUser || !firebaseUser.uid) {
-        throw new Error('Thông tin người dùng không hợp lệ');
-      }
-      console.log('Đăng nhập người dùng:', { uid: firebaseUser.uid, email: firebaseUser.email });
-
-      const userDocRef = doc(db, 'users', firebaseUser.uid);
-      const userDoc = await getDoc(userDocRef);
-      let userData = {
-        id: firebaseUser.uid,
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName: firebaseUser.displayName || '',
-        avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150', // URL mặc định
-      };
-
-      if (userDoc.exists()) {
-        userData = { ...userData, ...userDoc.data() };
-      }
-
-      await setDoc(userDocRef, userData, { merge: true });
-      set({ user: userData, isAuthenticated: true });
-      console.log('Đăng nhập thành công:', { uid: firebaseUser.uid, email: firebaseUser.email });
-    } catch (error) {
-      console.error('Lỗi khi đồng bộ người dùng lên Firestore:', error);
-      console.log('Không thể đồng bộ thông tin người dùng:', error.message);
+  try {
+    if (!firebaseUser || !firebaseUser.uid) {
+      throw new Error('Thông tin người dùng không hợp lệ');
     }
-  },
+    console.log('Đăng nhập người dùng:', { uid: firebaseUser.uid, email: firebaseUser.email });
+
+    const userDocRef = doc(db, 'users', firebaseUser.uid);
+    const userDoc = await getDoc(userDocRef);
+    let userData = {
+      id: firebaseUser.uid,
+      uid: firebaseUser.uid,
+      email: firebaseUser.email || '',
+      displayName: firebaseUser.displayName || '', // Đảm bảo không null
+      avatar: firebaseUser.photoURL || 'https://via.placeholder.com/150',
+      phone: '', // Thêm giá trị mặc định
+      address: {
+        street: '',
+        city: '',
+        state: '',
+        zipCode: '',
+        country: '',
+      },
+    };
+
+    if (userDoc.exists()) {
+      const docData = userDoc.data();
+      userData = {
+        ...userData,
+        ...docData,
+        displayName: docData.displayName || userData.displayName, // Ưu tiên Firestore
+        avatar: docData.avatar || userData.avatar,
+      };
+    }
+
+    // Kiểm tra dữ liệu trước khi lưu
+    if (!userData.email || typeof userData.displayName !== 'string') {
+      console.warn('Dữ liệu người dùng không hợp lệ:', userData);
+      throw new Error('Dữ liệu người dùng không hợp lệ');
+    }
+
+    await setDoc(userDocRef, userData, { merge: true });
+    set({ user: userData, isAuthenticated: true });
+    console.log('Đăng nhập thành công:', { uid: firebaseUser.uid, email: firebaseUser.email });
+  } catch (error) {
+   
+  }
+},
 
   logout: async () => {
     try {

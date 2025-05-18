@@ -86,7 +86,7 @@ function ProfileScreen() {
               style={styles.avatar} 
             />
             <View style={styles.profileInfo}>
-              <Text style={styles.name}>{user.name}</Text>
+              <Text style={styles.name}>{user.displayName}</Text>
               <Text style={styles.email}>{user.email}</Text>
             </View>
             <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('EditProfile')} >

@@ -26,7 +26,7 @@ export default function RegisterScreen() {
   const { login } = useUserStore();
 
   const [formData, setFormData] = useState({
-    name: '',
+    displayName: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -38,8 +38,8 @@ export default function RegisterScreen() {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.name) {
-      newErrors.name = 'Tên là bắt buộc';
+    if (!formData.displayName) {
+      newErrors.displayName = 'Tên là bắt buộc';
     }
 
     if (!formData.email) {
@@ -72,7 +72,6 @@ export default function RegisterScreen() {
     setIsLoading(true);
 
     try {
-      // Đăng ký người dùng với Firebase Authentication
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email,
@@ -80,9 +79,8 @@ export default function RegisterScreen() {
       );
       const user = userCredential.user;
 
-      // Lưu thông tin người dùng vào Firestore
       const userData = {
-        name: formData.name,
+        displayName: formData.displayName,
         email: formData.email,
         phone: '',
         address: {
@@ -92,13 +90,13 @@ export default function RegisterScreen() {
           zipCode: '',
           country: '',
         },
+        avatar: 'https://via.placeholder.com/64',
       };
       await setDoc(doc(db, 'users', user.uid), userData);
 
-      // Cập nhật userStore
       login({
         id: user.uid,
-        name: formData.name,
+        displayName: formData.displayName,
         email: formData.email,
         phone: '',
         address: {
@@ -108,6 +106,7 @@ export default function RegisterScreen() {
           zipCode: '',
           country: '',
         },
+        avatar: 'https://via.placeholder.com/64',
       });
 
       Alert.alert(
@@ -121,6 +120,7 @@ export default function RegisterScreen() {
         ]
       );
     } catch (error) {
+      console.error('Lỗi khi đăng ký:', error);
       let errorMessage = 'Đã xảy ra lỗi. Vui lòng thử lại.';
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = 'Email đã được sử dụng.';
@@ -128,6 +128,8 @@ export default function RegisterScreen() {
         errorMessage = 'Email không hợp lệ.';
       } else if (error.code === 'auth/weak-password') {
         errorMessage = 'Mật khẩu quá yếu.';
+      } else {
+        errorMessage = `Lỗi Firestore: ${error.message}`;
       }
       Alert.alert('Lỗi', errorMessage);
     } finally {
@@ -180,9 +182,9 @@ export default function RegisterScreen() {
                 label="Họ và tên"
                 placeholder="Nhập họ và tên của bạn"
                 autoCapitalize="words"
-                value={formData.name}
-                onChangeText={(value) => handleInputChange('name', value)}
-                error={errors.name}
+                value={formData.displayName}
+                onChangeText={(value) => handleInputChange('displayName', value)}
+                error={errors.displayName}
                 required
               />
               <FormInput
@@ -244,6 +246,8 @@ export default function RegisterScreen() {
     </SafeAreaView>
   );
 }
+
+// ... styles giữ nguyên
 
 const styles = StyleSheet.create({
   container: {
