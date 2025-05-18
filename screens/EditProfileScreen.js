@@ -25,7 +25,7 @@ import Header from '../components/Header';
 
 function EditProfileScreen() {
   const navigation = useNavigation();
-  const { user, updateUser } = useUserStore();
+  const { user, updateProfile } = useUserStore();
 
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -94,7 +94,7 @@ function EditProfileScreen() {
       };
 
       await setDoc(doc(db, 'users', user.uid), updatedUser, { merge: true });
-      await updateUser(updatedUser);
+      await updateProfile(updatedUser);
 
       Alert.alert('Thành công', 'Thông tin đã được cập nhật.', [
         {
