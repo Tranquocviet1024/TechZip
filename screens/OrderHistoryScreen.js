@@ -74,14 +74,7 @@ function OrderHistoryScreen() {
     return (
       <TouchableOpacity
         style={styles.orderCard}
-        onPress={() => {
-          if (item && item.id) {
-            navigation.navigate('OrderDetail', { order: item });
-          } else {
-            console.warn('Dữ liệu đơn hàng không hợp lệ:', item);
-            alert('Không thể xem chi tiết đơn hàng này.');
-          }
-        }}
+        onPress={() => {}}
         disabled={loading}
       >
         <View style={styles.orderHeader}>
