@@ -18,6 +18,7 @@ import EditProfileScreen from './screens/EditProfileScreen';
 import CategoryDetailScreen from './screens/CategoryDetailScreen';
 import WishlistScreen from './screens/WishlistScreen';
 import NotFoundScreen from './screens/NotFoundScreen';
+import OrderHistoryScreen from './screens/OrderHistoryScreen';
 
 
 const Tab = createBottomTabNavigator();
@@ -86,6 +87,7 @@ export default function App() {
         <Stack.Screen name="CategoryDetail" component={CategoryDetailScreen}/>
         <Stack.Screen name="Wishlist" component={WishlistScreen} />
         <Stack.Screen name="NotFound" component={NotFoundScreen} />
+        <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

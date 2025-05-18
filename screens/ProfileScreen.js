@@ -121,7 +121,7 @@ function ProfileScreen() {
           <MenuItem 
             icon={<ShoppingBag size={20} color={colors.primary} />} 
             title="Đơn hàng của tôi" 
-            onPress={() => navigation.navigate('Cart')}
+            onPress={() => navigation.navigate('OrderHistory')}
           />
           
           <MenuItem
