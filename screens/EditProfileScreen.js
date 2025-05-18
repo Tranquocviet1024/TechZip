@@ -9,6 +9,9 @@ import {
   TouchableOpacity,
   Alert,
   Image,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../constants/colors';
@@ -24,7 +27,7 @@ function EditProfileScreen() {
   const navigation = useNavigation();
   const { user, updateUser } = useUserStore();
 
-  const [name, setName] = useState(user?.name || '');
+  const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [street, setStreet] = useState(user?.address?.street || '');
   const [city, setCity] = useState(user?.address?.city || '');
@@ -71,14 +74,13 @@ function EditProfileScreen() {
       if (avatar.startsWith('file://')) {
         const response = await fetch(avatar);
         const blob = await response.blob();
-        const storageRef = ref(storage, `avatars/${user.id}/${Date.now()}.jpg`);
+        const storageRef = ref(storage, `avatars/${user.uid}/${Date.now()}.jpg`);
         await uploadBytes(storageRef, blob);
         avatarUrl = await getDownloadURL(storageRef);
       }
 
       const updatedUser = {
-        ...user,
-        name,
+        displayName: name,
         email,
         address: {
           street,
@@ -91,8 +93,8 @@ function EditProfileScreen() {
         avatar: avatarUrl,
       };
 
-      await setDoc(doc(db, 'users', user.id), updatedUser, { merge: true });
-      updateUser(updatedUser);
+      await setDoc(doc(db, 'users', user.uid), updatedUser, { merge: true });
+      await updateUser(updatedUser);
 
       Alert.alert('Thành công', 'Thông tin đã được cập nhật.', [
         {
@@ -112,96 +114,105 @@ function EditProfileScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
       <Header title="Chỉnh sửa hồ sơ" showBackButton />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+      >
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.formContainer}>
+            <View style={styles.avatarContainer}>
+              <Image source={{ uri: avatar }} style={styles.avatar} defaultSource={{ uri: 'https://via.placeholder.com/64' }} />
+              <TouchableOpacity
+                style={styles.changeAvatarButton}
+                onPress={handleSelectImage}
+                disabled={loading}
+              >
+                <Text style={styles.changeAvatarText}>Thay đổi ảnh</Text>
+              </TouchableOpacity>
+            </View>
 
-      <View style={styles.formContainer}>
-        <View style={styles.avatarContainer}>
-          <Image
-            source={{ uri: avatar }}
-            style={styles.avatar}
-          />
-          <TouchableOpacity
-            style={styles.changeAvatarButton}
-            onPress={handleSelectImage}
-            disabled={loading}
-          >
-            <Text style={styles.changeAvatarText}>Thay đổi ảnh</Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={styles.label}>Họ tên</Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Nhập họ tên"
+              editable={!loading}
+            />
 
-        <Text style={styles.label}>Họ tên</Text>
-        <TextInput
-          style={styles.input}
-          value={name}
-          onChangeText={setName}
-          placeholder="Nhập họ tên"
-          editable={!loading}
-        />
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Nhập email"
+              keyboardType="email-address"
+              editable={!loading}
+            />
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Nhập email"
-          keyboardType="email-address"
-          editable={!loading}
-        />
+            <Text style={styles.label}>Địa chỉ</Text>
+            <TextInput
+              style={styles.input}
+              value={street}
+              onChangeText={setStreet}
+              placeholder="Đường/Phố"
+              editable={!loading}
+            />
+            <TextInput
+              style={styles.input}
+              value={city}
+              onChangeText={setCity}
+              placeholder="Thành phố"
+              editable={!loading}
+            />
+            <TextInput
+              style={styles.input}
+              value={state}
+              onChangeText={setState}
+              placeholder="Tỉnh/Bang"
+              editable={!loading}
+            />
+            <TextInput
+              style={styles.input}
+              value={zipCode}
+              onChangeText={setZipCode}
+              placeholder="Mã bưu điện"
+              keyboardType="numeric"
+              editable={!loading}
+            />
+            <TextInput
+              style={styles.input}
+              value={country}
+              onChangeText={setCountry}
+              placeholder="Quốc gia"
+              editable={!loading}
+            />
 
-        <Text style={styles.label}>Địa chỉ</Text>
-        <TextInput
-          style={styles.input}
-          value={street}
-          onChangeText={setStreet}
-          placeholder="Đường/Phố"
-          editable={!loading}
-        />
-        <TextInput
-          style={styles.input}
-          value={city}
-          onChangeText={setCity}
-          placeholder="Thành phố"
-          editable={!loading}
-        />
-        <TextInput
-          style={styles.input}
-          value={state}
-          onChangeText={setState}
-          placeholder="Tỉnh/Bang"
-          editable={!loading}
-        />
-        <TextInput
-          style={styles.input}
-          value={zipCode}
-          onChangeText={setZipCode}
-          placeholder="Mã bưu điện"
-          editable={!loading}
-        />
-        <TextInput
-          style={styles.input}
-          value={country}
-          onChangeText={setCountry}
-          placeholder="Quốc gia"
-          editable={!loading}
-        />
+            <Text style={styles.label}>Số điện thoại</Text>
+            <TextInput
+              style={styles.input}
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="Nhập số điện thoại"
+              keyboardType="phone-pad"
+              editable={!loading}
+            />
 
-        <Text style={styles.label}>Số điện thoại</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="Nhập số điện thoại"
-          keyboardType="phone-pad"
-          editable={!loading}
-        />
-
-        <Button
-          title={loading ? 'Đang lưu...' : 'Lưu thay đổi'}
-          onPress={handleSave}
-          variant="primary"
-          style={styles.saveButton}
-          disabled={loading}
-        />
-      </View>
+            <Button
+              title={loading ? 'Đang lưu...' : 'Lưu thay đổi'}
+              onPress={handleSave}
+              variant="primary"
+              style={styles.saveButton}
+              disabled={loading}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -210,6 +221,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  flex: {
+  flex: 1,
+},
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20, // Đệm dưới để nội dung không bị che
   },
   formContainer: {
     padding: 16,
